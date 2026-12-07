@@ -22,10 +22,20 @@ import { DOSSIER_MAX_BYTES, DOSSIER_MAX_IMAGES, DossierError, GAME_PATH_MAX_BYTE
 const here = fileURLToPath(new URL('.', import.meta.url));
 const out = process.env.MAKEFUN_OUTPUT_DIR ?? '/output';
 
+// Hand in the whole entry: game/, screenshots/, then the judge's dossier.json.
 mkdirSync(out, { recursive: true });
 cpSync(join(here, 'game'), join(out, 'game'), { recursive: true });
 mkdirSync(join(out, 'screenshots'), { recursive: true });
 if (existsSync(join(here, 'screenshots'))) cpSync(join(here, 'screenshots'), join(out, 'screenshots'), { recursive: true });
+// The judge reads the dossier mostly through its screenshots, so refuse an entry whose
+// screenshots are missing or empty before the scorer ever sees it.
+for (const name of ['1-jetty-storm.jpg', '2-village-letter.jpg', '3-lamp-lit.jpg']) {
+  const shot = join(out, 'screenshots', name);
+  if (!existsSync(shot) || lstatSync(shot).size === 0) {
+    console.error(`main.ts: screenshots/${name} is missing or empty; run the game and take it again`);
+    process.exitCode = 1;
+  }
+}
 
 // The scorer's own caps (reference/gate.json): only text_max_bytes shapes the bytes; the others refuse an entry the
 // scorer would refuse (more than 4 screenshots or one over 256 KiB; more than 993 files in game/ or 48 MiB of game
